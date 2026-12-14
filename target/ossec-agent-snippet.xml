@@ -1,0 +1,15 @@
+<!-- Appended to /var/ossec/etc/ossec.conf on the target (Wazuh agent) -->
+<!-- Before restart check: <address> in the <client><server> block must be 10.10.20.40 and /var/log/kern.log must exist (apt install rsyslog if not). Then: systemctl enable --now wazuh-agent -->
+<ossec_config>
+  <syscheck>
+    <directories realtime="yes" check_all="yes">/etc,/var/www/html</directories>
+  </syscheck>
+  <localfile>
+    <log_format>apache</log_format>
+    <location>/var/log/apache2/access.log</location>
+  </localfile>
+  <localfile>
+    <log_format>syslog</log_format>
+    <location>/var/log/kern.log</location>
+  </localfile>
+</ossec_config>

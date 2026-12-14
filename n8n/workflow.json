@@ -1,0 +1,148 @@
+{
+  "name": "SOC Alert Enrichment",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "soc-alert",
+        "options": {}
+      },
+      "name": "Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "soc-alert"
+    },
+    {
+      "parameters": {
+        "jsCode": "const body = $input.first().json.body || {};\nconst r = body.result || {};\nconst indicator = r.sha256 || r.src_ip || '';\nconst type = r.sha256 ? 'file' : 'ip';\nreturn [{ json: { search_name: body.search_name || 'unknown', indicator, type } }];\n"
+      },
+      "name": "Extract IOC",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://www.virustotal.com/api/v3/{{ $json.type === 'file' ? 'files/' : 'ip_addresses/' }}{{ $json.indicator }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "neverError": true
+            }
+          }
+        }
+      },
+      "name": "VirusTotal",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "VirusTotal"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const ioc = $('Extract IOC').first().json;\nconst vt = $input.first().json;\nconst stats = (vt && vt.data && vt.data.attributes && vt.data.attributes.last_analysis_stats) || null;\nlet verdict = 'unknown';\nif (stats) {\n  if (stats.malicious >= 5) verdict = 'malicious';\n  else if (stats.malicious > 0 || stats.suspicious > 0) verdict = 'suspicious';\n  else verdict = 'benign';\n}\nconst summary = stats\n  ? `${ioc.type} ${ioc.indicator}: ${verdict} (malicious=${stats.malicious}, suspicious=${stats.suspicious}, harmless=${stats.harmless}, undetected=${stats.undetected}) from search \"${ioc.search_name}\"`\n  : `${ioc.type} ${ioc.indicator}: no VirusTotal data (unknown) from search \"${ioc.search_name}\"`;\nreturn [{ json: { search_name: ioc.search_name, indicator: ioc.indicator, type: ioc.type, vt_stats: stats, verdict, summary } }];\n"
+      },
+      "name": "Build Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://host.docker.internal:8088/services/collector/event",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ { event: { search_name: $json.search_name, indicator: $json.indicator, vt_stats: $json.vt_stats, verdict: $json.verdict, summary: $json.summary }, sourcetype: 'n8n:enrichment', index: 'soc_automation' } }}",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "name": "Splunk HEC",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        0
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_ME",
+          "name": "Splunk HEC"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Extract IOC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract IOC": {
+      "main": [
+        [
+          {
+            "node": "VirusTotal",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VirusTotal": {
+      "main": [
+        [
+          {
+            "node": "Build Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Summary": {
+      "main": [
+        [
+          {
+            "node": "Splunk HEC",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "active": false
+}

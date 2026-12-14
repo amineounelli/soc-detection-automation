@@ -1,0 +1,6 @@
+*.deb
+*.pem
+hec_token.txt
+.env
+export/
+*.bak

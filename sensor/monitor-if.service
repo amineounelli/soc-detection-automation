@@ -1,0 +1,12 @@
+# Deploy to: /etc/systemd/system/monitor-if.service, then:
+#   sudo systemctl daemon-reload && sudo systemctl enable --now monitor-if.service
+[Unit]
+Description=Monitor interface enp0s9
+After=network.target
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/sbin/ip link set enp0s9 up promisc on
+ExecStart=-/usr/sbin/ethtool -K enp0s9 gro off lro off tso off gso off rx off tx off
+[Install]
+WantedBy=multi-user.target
