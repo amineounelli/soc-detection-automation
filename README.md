@@ -1,6 +1,6 @@
-# SOC Detection & Automation Lab
+# SOC Detection & Automation Project
 
-A four-VM, segmented SOC lab built in VirtualBox. Network and host detections are centralised in Splunk, and high-severity alerts trigger an n8n workflow that enriches indicators with VirusTotal and writes a verdict back to Splunk.
+A four-VM, segmented SOC project built in VirtualBox. Network and host detections are centralised in Splunk, and high-severity alerts trigger an n8n workflow that enriches indicators with VirusTotal and writes a verdict back to Splunk.
 
 ## Architecture
 
