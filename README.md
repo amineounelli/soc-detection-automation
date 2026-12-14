@@ -2,8 +2,6 @@
 
 A four-VM, segmented SOC lab built in VirtualBox. Network and host detections are centralised in Splunk, and high-severity alerts trigger an n8n workflow that enriches indicators with VirusTotal and writes a verdict back to Splunk.
 
-> Isolated lab for learning and portfolio purposes. All attacks run only against VMs I own.
-
 ## Architecture
 
 ```
