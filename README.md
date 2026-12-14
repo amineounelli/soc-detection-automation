@@ -95,19 +95,4 @@ index=soc_automation | table _time summary verdict
 
 Confirmed working in this lab: Splunk <- sensor ingestion (Suricata and Zeek events), Wazuh agent Active, nftables firewall, `LAB EICAR test file transfer` and ICMP alerts in Splunk, n8n -> VirusTotal -> Splunk HEC smoke test (EICAR hash `malicious`, 65 detections), Splunk scheduler running the two `SOC -` searches (after the cron/app-location fix), Grafana Suricata-alerts panel.
 
-Not yet confirmed: the scheduled alert -> webhook -> n8n path end to end on a live attack (`index=soc_automation` was empty at last check), `index=wazuh` events in Splunk, and the other Grafana panels. Use the searches below and `docs/troubleshooting.md` to finish these.
-
-## Limitations
-
-- Verdicts are rule-based thresholds on VirusTotal stats. No ML or LLM is involved (a local LLM was dropped to save resources).
-- No automated blocking or response. The pipeline enriches and classifies only.
-- VirusTotal does not know private IPs, so only the EICAR file hash produces a real verdict. IP lookups return "unknown".
-- Suricata rules for SQLi, Nikto and SSH rate are demo-grade and easy to evade.
-
-## Ideas for next steps
-
-Send Wazuh alerts to n8n as well, add Slack notification, add active response through the Wazuh API, and finish the remaining Grafana panels.
-
-## Secrets
-
-No keys or tokens are in this repo. Splunk HEC token, VirusTotal key and lab passwords are placeholders or live only in the VMs and in n8n credentials.
+Not yet confirmed: the scheduled alert -> webhook -> n8n path end to end on a live attack (`index=soc_automation` was empty at last check)
